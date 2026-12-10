@@ -1282,6 +1282,182 @@ input[type="reset"] {
   font-size: 0.88rem;
 }
 
+/* Navigasi Tab Dashboard Admin */
+.admin-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 20px;
+  border-bottom: 2px solid var(--border-subtle);
+  padding-bottom: 10px;
+}
+
+.admin-tab-btn {
+  min-height: 44px;
+  padding: 8px 18px;
+  border-radius: var(--radius-control);
+  border: 1.5px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  font-family: var(--font-sans);
+  font-size: 0.94rem;
+  font-weight: 700;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.admin-tab-btn:hover {
+  border-color: var(--text-primary);
+  color: var(--text-primary);
+}
+
+.admin-tab-btn.is-active {
+  background: var(--neg-solid);
+  border-color: var(--neg-solid);
+  color: #ffffff;
+}
+
+/* Panel Kelola Soal & Pengaturan */
+.editor-section-card {
+  background: var(--bg-surface);
+  border: 1.5px solid var(--border-subtle);
+  border-radius: var(--radius-stage);
+  box-shadow: var(--shadow-stage);
+  overflow: hidden;
+  margin-bottom: 22px;
+}
+
+.editor-card-body {
+  padding: 20px 18px;
+}
+
+.editor-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.editor-section-title {
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 800;
+}
+
+.editor-section-desc {
+  margin: 4px 0 0;
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+}
+
+.settings-form-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0 16px;
+}
+
+.textarea-input {
+  width: 100%;
+  min-height: 88px;
+  padding: 10px 14px;
+  font-family: var(--font-sans);
+  font-size: 0.96rem;
+  line-height: 1.5;
+  color: var(--text-primary);
+  background: var(--bg-surface);
+  border: 1.5px solid var(--border-control);
+  border-radius: var(--radius-control);
+  resize: vertical;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.textarea-input:hover {
+  border-color: var(--text-primary);
+}
+
+.editor-actions-end {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.admin-notice {
+  padding: 10px 14px;
+  margin-bottom: 16px;
+  border-radius: var(--radius-control);
+  border: 1.5px solid var(--border-subtle);
+  background: var(--bg-subtle);
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.admin-notice.is-success {
+  background: var(--ok-bg);
+  border-color: var(--ok-border);
+  color: var(--ok-text);
+}
+
+.admin-notice.is-error {
+  background: var(--err-bg);
+  border-color: var(--err-border);
+  color: var(--err-text);
+}
+
+.admin-notice.is-info {
+  background: var(--neg-soft);
+  border-color: var(--neg-solid);
+  color: var(--neg-text);
+}
+
+.questions-editor-list {
+  display: grid;
+  gap: 18px;
+}
+
+.question-editor-card {
+  padding: 18px;
+  border-radius: var(--radius-control);
+  border: 1.5px solid var(--border-subtle);
+  background: var(--bg-page);
+}
+
+.question-editor-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 12px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.question-editor-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 12px;
+  border-radius: var(--radius-tag);
+  background: var(--pos-soft);
+  color: var(--pos-text);
+  border: 1px solid var(--pos-solid);
+  font-size: 0.88rem;
+  font-weight: 800;
+}
+
+.question-meta-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0 16px;
+}
+
+.question-options-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0 16px;
+}
+
 /* Footer */
 .site-footer {
   border-top: 1px solid var(--border-subtle);
@@ -1326,6 +1502,22 @@ input[type="reset"] {
   }
 
   .detail-meta-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .editor-card-body {
+    padding: 24px 26px;
+  }
+
+  .settings-form-grid {
+    grid-template-columns: 1fr 240px;
+  }
+
+  .question-meta-grid {
+    grid-template-columns: 1fr 220px;
+  }
+
+  .question-options-grid {
     grid-template-columns: repeat(2, 1fr);
   }
 }

@@ -5,16 +5,29 @@ const TOPIC_BY_SESSION = Object.fromEntries(
   QUESTIONS.map((q) => [q.sessionNumber, q.topic])
 );
 
+const DEFAULT_QUIZ_SETTINGS = {
+  quiz_title: "COULOMB CHALLENGE",
+  quiz_subtitle: "Tantangan Seru Hukum Coulomb - Fisika Kelas XII SMA",
+  time_per_question: 15
+};
+
 const adminState = {
   isVerifiedAdmin: false,
   adminEmail: "",
+  activeTab: "results",
   allResults: [],
   displayedResults: [],
   searchQuery: "",
   sortBy: "newest",
   isLoadingResults: false,
   pendingDeleteRow: null,
-  isDeleting: false
+  isDeleting: false,
+  quizSettingsId: null,
+  quizSettings: { ...DEFAULT_QUIZ_SETTINGS },
+  quizQuestions: [],
+  isLoadingQuizConfig: false,
+  isSavingSettings: false,
+  isSavingQuestions: false
 };
 
 // Elemen DOM Utama
@@ -33,8 +46,27 @@ const loginErrorEl = document.getElementById("login-error");
 const btnLogin = document.getElementById("btn-login");
 
 const adminAccountInfo = document.getElementById("admin-account-info");
+const resultsToolbarActions = document.getElementById("results-toolbar-actions");
 const btnRefresh = document.getElementById("btn-refresh");
 const btnExportCsv = document.getElementById("btn-export-csv");
+
+const tabBtnResults = document.getElementById("tab-btn-results");
+const tabBtnManage = document.getElementById("tab-btn-manage");
+const tabPanelResults = document.getElementById("tab-panel-results");
+const tabPanelManage = document.getElementById("tab-panel-manage");
+
+const btnReloadQuizConfig = document.getElementById("btn-reload-quiz-config");
+const settingsStatusBanner = document.getElementById("settings-status-banner");
+const settingsForm = document.getElementById("settings-form");
+const settingQuizTitleInput = document.getElementById("setting-quiz-title");
+const settingQuizSubtitleInput = document.getElementById("setting-quiz-subtitle");
+const settingTimeInput = document.getElementById("setting-time-per-question");
+const btnSaveSettings = document.getElementById("btn-save-settings");
+
+const questionsGlobalStatus = document.getElementById("questions-global-status");
+const questionsEditorList = document.getElementById("questions-editor-list");
+const btnSaveAllQuestions = document.getElementById("btn-save-all-questions");
+const btnSaveAllQuestionsBottom = document.getElementById("btn-save-all-questions-bottom");
 
 const statUniqueStudents = document.getElementById("stat-unique-students");
 const statTotalAttempts = document.getElementById("stat-total-attempts");
@@ -205,7 +237,9 @@ function enterAdminDashboard(email) {
   adminAccountInfo.textContent = email ? `Login sebagai: ${email}` : "Login sebagai Admin";
   showLoginError("");
   setActiveView("dashboard");
+  switchDashboardTab(adminState.activeTab);
   fetchGameResults();
+  fetchQuizConfig();
 }
 
 function updateSummaryStats() {
@@ -640,6 +674,513 @@ function exportDisplayedResultsToCsv() {
 
   announce(`Berhasil mengunduh ${rows.length} baris rekap CSV.`);
 }
+
+// Navigasi Tab Dashboard Admin
+function switchDashboardTab(tabName) {
+  const isManage = tabName === "manage";
+  adminState.activeTab = isManage ? "manage" : "results";
+
+  tabBtnResults.classList.toggle("is-active", !isManage);
+  tabBtnResults.setAttribute("aria-selected", String(!isManage));
+  tabBtnManage.classList.toggle("is-active", isManage);
+  tabBtnManage.setAttribute("aria-selected", String(isManage));
+
+  tabPanelResults.hidden = isManage;
+  tabPanelManage.hidden = !isManage;
+  if (resultsToolbarActions) {
+    resultsToolbarActions.hidden = isManage;
+  }
+}
+
+function setNotice(el, mode, message) {
+  if (!el) return;
+  if (!message) {
+    el.hidden = true;
+    el.textContent = "";
+    el.className = "admin-notice";
+    return;
+  }
+  el.className = `admin-notice is-${mode}`;
+  el.textContent = message;
+  el.hidden = false;
+}
+
+function buildFallbackQuestionRows() {
+  return QUESTIONS.map((q) => ({
+    id: null,
+    session_number: q.sessionNumber,
+    session_title: q.topic,
+    question_text: q.question,
+    option_a: q.options.A,
+    option_b: q.options.B,
+    option_c: q.options.C,
+    option_d: q.options.D,
+    correct_answer: q.correctAnswer,
+    explanation: q.explanation
+  }));
+}
+
+function syncTopicsFromQuestions() {
+  adminState.quizQuestions.forEach((q) => {
+    if (q.session_number && q.session_title) {
+      TOPIC_BY_SESSION[q.session_number] = q.session_title;
+    }
+  });
+}
+
+function populateSettingsForm() {
+  settingQuizTitleInput.value = adminState.quizSettings.quiz_title || "";
+  settingQuizSubtitleInput.value = adminState.quizSettings.quiz_subtitle || "";
+  settingTimeInput.value = String(adminState.quizSettings.time_per_question ?? 15);
+}
+
+function createEditorField({ id, label, type = "text", value = "", required = true }) {
+  const wrap = document.createElement("div");
+  wrap.className = "form-field";
+
+  const lbl = document.createElement("label");
+  lbl.className = "field-label";
+  lbl.htmlFor = id;
+  lbl.textContent = label;
+
+  let inputEl;
+  if (type === "textarea") {
+    inputEl = document.createElement("textarea");
+    inputEl.className = "textarea-input";
+    inputEl.value = value;
+  } else if (type === "select") {
+    inputEl = document.createElement("select");
+    inputEl.className = "select-input";
+    ["A", "B", "C", "D"].forEach((optKey) => {
+      const opt = document.createElement("option");
+      opt.value = optKey;
+      opt.textContent = `Pilihan ${optKey}`;
+      inputEl.appendChild(opt);
+    });
+    inputEl.value = ["A", "B", "C", "D"].includes(value) ? value : "A";
+  } else {
+    inputEl = document.createElement("input");
+    inputEl.type = "text";
+    inputEl.className = "text-input";
+    inputEl.value = value;
+  }
+
+  inputEl.id = id;
+  if (required) {
+    inputEl.required = true;
+  }
+
+  wrap.append(lbl, inputEl);
+  return { wrap, inputEl };
+}
+
+function renderQuestionEditors() {
+  questionsEditorList.innerHTML = "";
+
+  adminState.quizQuestions.forEach((q) => {
+    const sNum = q.session_number;
+    const card = document.createElement("article");
+    card.className = "question-editor-card";
+    card.dataset.sessionNumber = String(sNum);
+
+    const head = document.createElement("div");
+    head.className = "question-editor-head";
+
+    const badge = document.createElement("span");
+    badge.className = "question-editor-badge";
+    badge.textContent = `Sesi ${sNum}`;
+
+    const btnSaveSingle = document.createElement("button");
+    btnSaveSingle.type = "button";
+    btnSaveSingle.className = "btn btn-primary btn-compact";
+    btnSaveSingle.textContent = "Simpan Soal Sesi Ini";
+    btnSaveSingle.id = `btn-save-question-${sNum}`;
+
+    head.append(badge, btnSaveSingle);
+
+    const cardNotice = document.createElement("div");
+    cardNotice.id = `question-status-${sNum}`;
+    cardNotice.className = "admin-notice";
+    cardNotice.setAttribute("role", "status");
+    cardNotice.setAttribute("aria-live", "polite");
+    cardNotice.hidden = true;
+
+    const metaGrid = document.createElement("div");
+    metaGrid.className = "question-meta-grid";
+    const fTitle = createEditorField({
+      id: `q-${sNum}-title`,
+      label: "Judul Materi Sesi",
+      value: q.session_title || ""
+    });
+    const fAnswer = createEditorField({
+      id: `q-${sNum}-answer`,
+      label: "Kunci Jawaban",
+      type: "select",
+      value: q.correct_answer || "A"
+    });
+    metaGrid.append(fTitle.wrap, fAnswer.wrap);
+
+    const fQuestion = createEditorField({
+      id: `q-${sNum}-text`,
+      label: "Teks Pertanyaan",
+      type: "textarea",
+      value: q.question_text || ""
+    });
+
+    const optGrid = document.createElement("div");
+    optGrid.className = "question-options-grid";
+    const fOptA = createEditorField({ id: `q-${sNum}-a`, label: "Pilihan A", value: q.option_a || "" });
+    const fOptB = createEditorField({ id: `q-${sNum}-b`, label: "Pilihan B", value: q.option_b || "" });
+    const fOptC = createEditorField({ id: `q-${sNum}-c`, label: "Pilihan C", value: q.option_c || "" });
+    const fOptD = createEditorField({ id: `q-${sNum}-d`, label: "Pilihan D", value: q.option_d || "" });
+    optGrid.append(fOptA.wrap, fOptB.wrap, fOptC.wrap, fOptD.wrap);
+
+    const fExplanation = createEditorField({
+      id: `q-${sNum}-explanation`,
+      label: "Pembahasan",
+      type: "textarea",
+      value: q.explanation || ""
+    });
+
+    btnSaveSingle.addEventListener("click", () => {
+      saveSingleQuestion(sNum);
+    });
+
+    card.append(head, cardNotice, metaGrid, fQuestion.wrap, optGrid, fExplanation.wrap);
+    questionsEditorList.appendChild(card);
+  });
+}
+
+async function fetchQuizConfig() {
+  if (!adminState.isVerifiedAdmin || !supabase || adminState.isLoadingQuizConfig) return;
+
+  adminState.isLoadingQuizConfig = true;
+  if (btnReloadQuizConfig) btnReloadQuizConfig.disabled = true;
+  setNotice(settingsStatusBanner, "info", "Memuat pengaturan kuis dari database...");
+  setNotice(questionsGlobalStatus, "info", "Memuat daftar soal dari database...");
+
+  try {
+    const [settingsRes, questionsRes] = await Promise.all([
+      supabase.from("quiz_settings").select("*").limit(1).maybeSingle(),
+      supabase
+        .from("quiz_questions")
+        .select("*")
+        .order("session_number", { ascending: true })
+        .limit(5)
+    ]);
+
+    if (settingsRes.error) {
+      throw settingsRes.error;
+    }
+    if (questionsRes.error) {
+      throw questionsRes.error;
+    }
+
+    if (settingsRes.data) {
+      adminState.quizSettingsId = settingsRes.data.id ?? null;
+      adminState.quizSettings = {
+        quiz_title: settingsRes.data.quiz_title || DEFAULT_QUIZ_SETTINGS.quiz_title,
+        quiz_subtitle: settingsRes.data.quiz_subtitle || DEFAULT_QUIZ_SETTINGS.quiz_subtitle,
+        time_per_question: Number(settingsRes.data.time_per_question) || DEFAULT_QUIZ_SETTINGS.time_per_question
+      };
+    } else {
+      adminState.quizSettingsId = null;
+      adminState.quizSettings = { ...DEFAULT_QUIZ_SETTINGS };
+    }
+
+    const fallbackRows = buildFallbackQuestionRows();
+    const dbRows = Array.isArray(questionsRes.data) ? questionsRes.data : [];
+    const bySession = new Map(dbRows.map((row) => [Number(row.session_number), row]));
+
+    adminState.quizQuestions = [1, 2, 3, 4, 5].map((sNum) => {
+      const dbRow = bySession.get(sNum);
+      if (dbRow) {
+        return {
+          id: dbRow.id ?? null,
+          session_number: sNum,
+          session_title: dbRow.session_title || "",
+          question_text: dbRow.question_text || "",
+          option_a: dbRow.option_a || "",
+          option_b: dbRow.option_b || "",
+          option_c: dbRow.option_c || "",
+          option_d: dbRow.option_d || "",
+          correct_answer: String(dbRow.correct_answer || "A").toUpperCase(),
+          explanation: dbRow.explanation || ""
+        };
+      }
+      return fallbackRows[sNum - 1];
+    });
+
+    syncTopicsFromQuestions();
+    populateSettingsForm();
+    renderQuestionEditors();
+    setNotice(settingsStatusBanner, "", "");
+    setNotice(questionsGlobalStatus, "", "");
+  } catch (err) {
+    const msg = err && err.message ? err.message : "Error tidak diketahui";
+    setNotice(settingsStatusBanner, "error", `Gagal memuat pengaturan kuis: ${msg}`);
+    setNotice(questionsGlobalStatus, "error", `Gagal memuat soal kuis: ${msg}`);
+    if (adminState.quizQuestions.length === 0) {
+      adminState.quizQuestions = buildFallbackQuestionRows();
+      populateSettingsForm();
+      renderQuestionEditors();
+    }
+  } finally {
+    adminState.isLoadingQuizConfig = false;
+    if (btnReloadQuizConfig) btnReloadQuizConfig.disabled = false;
+  }
+}
+
+async function saveQuizSettings() {
+  if (!adminState.isVerifiedAdmin || !supabase || adminState.isSavingSettings) return;
+
+  const quizTitle = settingQuizTitleInput.value.trim();
+  const quizSubtitle = settingQuizSubtitleInput.value.trim();
+  const rawTime = Number(settingTimeInput.value);
+
+  if (!quizTitle) {
+    setNotice(settingsStatusBanner, "error", "Judul Kuis tidak boleh kosong.");
+    settingQuizTitleInput.focus();
+    return;
+  }
+  if (!quizSubtitle) {
+    setNotice(settingsStatusBanner, "error", "Subjudul Kuis tidak boleh kosong.");
+    settingQuizSubtitleInput.focus();
+    return;
+  }
+  if (!Number.isInteger(rawTime) || rawTime < 5 || rawTime > 120) {
+    setNotice(
+      settingsStatusBanner,
+      "error",
+      "Durasi waktu per soal harus berupa bilangan bulat antara 5 hingga 120 detik."
+    );
+    settingTimeInput.focus();
+    return;
+  }
+
+  adminState.isSavingSettings = true;
+  btnSaveSettings.disabled = true;
+  btnSaveSettings.textContent = "Menyimpan...";
+  setNotice(settingsStatusBanner, "info", "Menyimpan pengaturan kuis ke database...");
+
+  const payload = {
+    quiz_title: quizTitle,
+    quiz_subtitle: quizSubtitle,
+    time_per_question: rawTime
+  };
+
+  try {
+    let savedData;
+    if (adminState.quizSettingsId !== null) {
+      const { data, error } = await supabase
+        .from("quiz_settings")
+        .update(payload)
+        .eq("id", adminState.quizSettingsId)
+        .select()
+        .single();
+      if (error) throw error;
+      savedData = data;
+    } else {
+      const { data, error } = await supabase
+        .from("quiz_settings")
+        .insert(payload)
+        .select()
+        .single();
+      if (error) throw error;
+      savedData = data;
+    }
+
+    if (savedData && savedData.id !== undefined) {
+      adminState.quizSettingsId = savedData.id;
+    }
+    adminState.quizSettings = payload;
+    setNotice(settingsStatusBanner, "success", "Pengaturan umum kuis berhasil disimpan.");
+    announce("Pengaturan umum kuis berhasil disimpan.");
+  } catch (err) {
+    const msg = err && err.message ? err.message : "Error tidak diketahui";
+    setNotice(settingsStatusBanner, "error", `Gagal menyimpan pengaturan kuis: ${msg}`);
+  } finally {
+    adminState.isSavingSettings = false;
+    btnSaveSettings.disabled = false;
+    btnSaveSettings.textContent = "Simpan Pengaturan";
+  }
+}
+
+function readQuestionPayloadFromDom(sessionNumber) {
+  const titleEl = document.getElementById(`q-${sessionNumber}-title`);
+  const textEl = document.getElementById(`q-${sessionNumber}-text`);
+  const optAEl = document.getElementById(`q-${sessionNumber}-a`);
+  const optBEl = document.getElementById(`q-${sessionNumber}-b`);
+  const optCEl = document.getElementById(`q-${sessionNumber}-c`);
+  const optDEl = document.getElementById(`q-${sessionNumber}-d`);
+  const answerEl = document.getElementById(`q-${sessionNumber}-answer`);
+  const explanationEl = document.getElementById(`q-${sessionNumber}-explanation`);
+
+  const payload = {
+    session_number: sessionNumber,
+    session_title: titleEl.value.trim(),
+    question_text: textEl.value.trim(),
+    option_a: optAEl.value.trim(),
+    option_b: optBEl.value.trim(),
+    option_c: optCEl.value.trim(),
+    option_d: optDEl.value.trim(),
+    correct_answer: String(answerEl.value || "").trim().toUpperCase(),
+    explanation: explanationEl.value.trim()
+  };
+
+  const checks = [
+    [!payload.session_title, "Judul Materi Sesi wajib diisi.", titleEl],
+    [!payload.question_text, "Teks Pertanyaan wajib diisi.", textEl],
+    [!payload.option_a, "Pilihan A wajib diisi.", optAEl],
+    [!payload.option_b, "Pilihan B wajib diisi.", optBEl],
+    [!payload.option_c, "Pilihan C wajib diisi.", optCEl],
+    [!payload.option_d, "Pilihan D wajib diisi.", optDEl],
+    [!["A", "B", "C", "D"].includes(payload.correct_answer), "Kunci Jawaban harus A, B, C, atau D.", answerEl],
+    [!payload.explanation, "Pembahasan wajib diisi.", explanationEl]
+  ];
+
+  for (const [invalid, message, focusEl] of checks) {
+    if (invalid) {
+      return { valid: false, error: message, focusEl };
+    }
+  }
+
+  return { valid: true, payload };
+}
+
+async function upsertQuestionRow(questionObj, payload) {
+  if (questionObj && questionObj.id !== null && questionObj.id !== undefined) {
+    const { data, error } = await supabase
+      .from("quiz_questions")
+      .update(payload)
+      .eq("id", questionObj.id)
+      .select()
+      .single();
+    if (error) throw error;
+    return data;
+  }
+
+  const { data, error } = await supabase
+    .from("quiz_questions")
+    .upsert(payload, { onConflict: "session_number" })
+    .select()
+    .single();
+  if (error) throw error;
+  return data;
+}
+
+async function saveSingleQuestion(sessionNumber) {
+  if (!adminState.isVerifiedAdmin || !supabase || adminState.isSavingQuestions) return;
+
+  const statusEl = document.getElementById(`question-status-${sessionNumber}`);
+  const btn = document.getElementById(`btn-save-question-${sessionNumber}`);
+  const validation = readQuestionPayloadFromDom(sessionNumber);
+
+  if (!validation.valid) {
+    setNotice(statusEl, "error", validation.error);
+    validation.focusEl.focus();
+    return;
+  }
+
+  const index = adminState.quizQuestions.findIndex((q) => q.session_number === sessionNumber);
+  const existing = index >= 0 ? adminState.quizQuestions[index] : null;
+
+  adminState.isSavingQuestions = true;
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = "Menyimpan...";
+  }
+  setNotice(statusEl, "info", `Menyimpan soal Sesi ${sessionNumber}...`);
+
+  try {
+    const saved = await upsertQuestionRow(existing, validation.payload);
+    if (index >= 0) {
+      adminState.quizQuestions[index] = {
+        ...validation.payload,
+        id: saved && saved.id !== undefined ? saved.id : existing.id
+      };
+    }
+    syncTopicsFromQuestions();
+    setNotice(statusEl, "success", `Soal Sesi ${sessionNumber} berhasil disimpan.`);
+    announce(`Soal Sesi ${sessionNumber} berhasil disimpan.`);
+  } catch (err) {
+    const msg = err && err.message ? err.message : "Error tidak diketahui";
+    setNotice(statusEl, "error", `Gagal menyimpan soal Sesi ${sessionNumber}: ${msg}`);
+  } finally {
+    adminState.isSavingQuestions = false;
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = "Simpan Soal Sesi Ini";
+    }
+  }
+}
+
+async function saveAllQuestions() {
+  if (!adminState.isVerifiedAdmin || !supabase || adminState.isSavingQuestions) return;
+
+  const validatedItems = [];
+  for (const q of adminState.quizQuestions) {
+    const sNum = q.session_number;
+    const statusEl = document.getElementById(`question-status-${sNum}`);
+    const validation = readQuestionPayloadFromDom(sNum);
+    if (!validation.valid) {
+      setNotice(statusEl, "error", validation.error);
+      setNotice(
+        questionsGlobalStatus,
+        "error",
+        `Periksa kembali isian pada Sesi ${sNum}: ${validation.error}`
+      );
+      validation.focusEl.focus();
+      return;
+    }
+    setNotice(statusEl, "", "");
+    validatedItems.push({ existing: q, payload: validation.payload });
+  }
+
+  adminState.isSavingQuestions = true;
+  btnSaveAllQuestions.disabled = true;
+  btnSaveAllQuestionsBottom.disabled = true;
+  btnSaveAllQuestions.textContent = "Menyimpan Semua...";
+  btnSaveAllQuestionsBottom.textContent = "Menyimpan Semua...";
+  setNotice(questionsGlobalStatus, "info", "Menyimpan seluruh soal Sesi 1 s.d. Sesi 5...");
+
+  try {
+    for (let i = 0; i < validatedItems.length; i += 1) {
+      const { existing, payload } = validatedItems[i];
+      const saved = await upsertQuestionRow(existing, payload);
+      adminState.quizQuestions[i] = {
+        ...payload,
+        id: saved && saved.id !== undefined ? saved.id : existing.id
+      };
+      const statusEl = document.getElementById(`question-status-${payload.session_number}`);
+      setNotice(statusEl, "success", `Soal Sesi ${payload.session_number} tersimpan.`);
+    }
+
+    syncTopicsFromQuestions();
+    setNotice(questionsGlobalStatus, "success", "Seluruh 5 soal (Sesi 1 s.d. Sesi 5) berhasil disimpan.");
+    announce("Seluruh 5 soal berhasil disimpan.");
+  } catch (err) {
+    const msg = err && err.message ? err.message : "Error tidak diketahui";
+    setNotice(questionsGlobalStatus, "error", `Gagal menyimpan semua perubahan: ${msg}`);
+  } finally {
+    adminState.isSavingQuestions = false;
+    btnSaveAllQuestions.disabled = false;
+    btnSaveAllQuestionsBottom.disabled = false;
+    btnSaveAllQuestions.textContent = "Simpan Semua Perubahan";
+    btnSaveAllQuestionsBottom.textContent = "Simpan Semua Perubahan";
+  }
+}
+
+// Event Listeners Tab & Kelola Soal/Pengaturan
+tabBtnResults.addEventListener("click", () => switchDashboardTab("results"));
+tabBtnManage.addEventListener("click", () => switchDashboardTab("manage"));
+btnReloadQuizConfig.addEventListener("click", () => fetchQuizConfig());
+settingsForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  saveQuizSettings();
+});
+btnSaveAllQuestions.addEventListener("click", () => saveAllQuestions());
+btnSaveAllQuestionsBottom.addEventListener("click", () => saveAllQuestions());
 
 // Event Listeners Login & Logout
 loginForm.addEventListener("submit", async (event) => {

@@ -1,7 +1,11 @@
 import { supabase, isSupabaseConfigured } from "./config.js";
-import { QUESTIONS } from "./questions.js";
+import { QUESTIONS as FALLBACK_QUESTIONS } from "./questions.js";
 
-const SESSION_DURATION_SECONDS = 15;
+const DEFAULT_SETTINGS = {
+  quizTitle: "COULOMB CHALLENGE",
+  quizSubtitle: "Tantangan Seru Hukum Coulomb - Fisika Kelas XII SMA",
+  timePerQuestion: 15
+};
 const POINTS_PER_CORRECT = 20;
 const OPTION_KEYS = ["A", "B", "C", "D"];
 
@@ -10,12 +14,16 @@ const state = {
   startedAt: null,
   currentIndex: 0,
   totalScore: 0,
-  timeLeft: SESSION_DURATION_SECONDS,
+  sessionDuration: DEFAULT_SETTINGS.timePerQuestion,
+  timeLeft: DEFAULT_SETTINGS.timePerQuestion,
   timerId: null,
   isLocked: false,
   isSubmitting: false,
   hasSubmitted: false,
-  answers: []
+  answers: [],
+  questions: [...FALLBACK_QUESTIONS],
+  settings: { ...DEFAULT_SETTINGS },
+  isLoadingQuizData: true
 };
 
 // Elemen DOM
@@ -29,6 +37,12 @@ const screenResult = document.getElementById("screen-result");
 const startForm = document.getElementById("start-form");
 const studentNameInput = document.getElementById("student-name");
 const studentNameError = document.getElementById("student-name-error");
+const btnStart = document.getElementById("btn-start");
+
+const appMainTitleEl = document.getElementById("app-main-title");
+const appMainSubtitleEl = document.getElementById("app-main-subtitle");
+const ruleTimerBadgeEl = document.getElementById("rule-timer-badge");
+const ruleTimerTitleEl = document.getElementById("rule-timer-title");
 
 const sessionIndicator = document.getElementById("session-indicator");
 const liveScoreEl = document.getElementById("live-score");
@@ -136,7 +150,8 @@ function updateTrackNodes() {
 
 function updateTimerUI() {
   timerValueEl.textContent = `${state.timeLeft} detik`;
-  const ratio = Math.max(0, Math.min(100, (state.timeLeft / SESSION_DURATION_SECONDS) * 100));
+  const duration = Math.max(1, state.sessionDuration);
+  const ratio = Math.max(0, Math.min(100, (state.timeLeft / duration) * 100));
   timerBarFill.style.width = `${ratio}%`;
 
   // Efek peringatan merah & berdenyut saat sisa waktu <= 5 detik selama soal masih aktif
@@ -149,7 +164,7 @@ function updateTimerUI() {
 
 function startSessionTimer() {
   stopTimer();
-  state.timeLeft = SESSION_DURATION_SECONDS;
+  state.timeLeft = state.sessionDuration;
   updateTimerUI();
 
   state.timerId = setInterval(() => {
@@ -168,8 +183,8 @@ function renderSession() {
   stopTimer();
   state.isLocked = false;
 
-  const q = QUESTIONS[state.currentIndex];
-  const totalSessions = QUESTIONS.length;
+  const q = state.questions[state.currentIndex];
+  const totalSessions = state.questions.length;
 
   sessionIndicator.textContent = `Sesi ${q.sessionNumber}/${totalSessions}`;
   liveScoreEl.textContent = `Skor: ${state.totalScore}`;
@@ -240,7 +255,7 @@ function handleSelectAnswer(selectedKey) {
   stopTimer();
   timerPanel.classList.remove("is-urgent");
 
-  const q = QUESTIONS[state.currentIndex];
+  const q = state.questions[state.currentIndex];
   const isCorrect = selectedKey === q.correctAnswer;
   const earned = isCorrect ? POINTS_PER_CORRECT : 0;
   state.totalScore += earned;
@@ -278,7 +293,7 @@ function handleTimeout() {
   updateTimerUI();
   timerPanel.classList.remove("is-urgent");
 
-  const q = QUESTIONS[state.currentIndex];
+  const q = state.questions[state.currentIndex];
 
   state.answers.push({
     session_number: q.sessionNumber,
@@ -436,7 +451,7 @@ function resetGameForNewAttempt() {
   state.startedAt = null;
   state.currentIndex = 0;
   state.totalScore = 0;
-  state.timeLeft = SESSION_DURATION_SECONDS;
+  state.timeLeft = state.sessionDuration;
   state.isLocked = false;
   state.isSubmitting = false;
   state.hasSubmitted = false;
@@ -479,7 +494,7 @@ startForm.addEventListener("submit", (event) => {
 });
 
 btnNext.addEventListener("click", () => {
-  if (state.currentIndex < QUESTIONS.length - 1) {
+  if (state.currentIndex < state.questions.length - 1) {
     state.currentIndex += 1;
     renderSession();
   } else {
@@ -495,6 +510,119 @@ btnPlayAgain.addEventListener("click", () => {
   resetGameForNewAttempt();
 });
 
+function applyQuizSettingsToUI() {
+  const { quizTitle, quizSubtitle, timePerQuestion } = state.settings;
+  state.sessionDuration = timePerQuestion;
+  state.timeLeft = timePerQuestion;
+
+  if (appMainTitleEl) {
+    appMainTitleEl.textContent = quizTitle;
+  }
+  if (appMainSubtitleEl) {
+    appMainSubtitleEl.textContent = quizSubtitle;
+  }
+  document.title = `${quizTitle} - ${quizSubtitle}`;
+
+  if (ruleTimerBadgeEl) {
+    ruleTimerBadgeEl.textContent = `${timePerQuestion} dtk`;
+  }
+  if (ruleTimerTitleEl) {
+    ruleTimerTitleEl.textContent = `${timePerQuestion} Detik per Soal`;
+  }
+  if (timerValueEl) {
+    timerValueEl.textContent = `${timePerQuestion} detik`;
+  }
+}
+
+function normalizeQuestionRow(row) {
+  if (!row) return null;
+  const sessionNumber = Number(row.session_number);
+  const correctAnswer = String(row.correct_answer || "").trim().toUpperCase();
+  if (!Number.isInteger(sessionNumber) || sessionNumber < 1 || sessionNumber > 5) return null;
+  if (!OPTION_KEYS.includes(correctAnswer)) return null;
+
+  const topic = String(row.session_title || "").trim();
+  const question = String(row.question_text || "").trim();
+  const optA = String(row.option_a || "").trim();
+  const optB = String(row.option_b || "").trim();
+  const optC = String(row.option_c || "").trim();
+  const optD = String(row.option_d || "").trim();
+  const explanation = String(row.explanation || "").trim();
+
+  if (!topic || !question || !optA || !optB || !optC || !optD) return null;
+
+  return {
+    sessionNumber,
+    topic,
+    question,
+    options: { A: optA, B: optB, C: optC, D: optD },
+    correctAnswer,
+    explanation: explanation || "-"
+  };
+}
+
+async function loadQuizDataFromDatabase() {
+  state.isLoadingQuizData = true;
+  if (btnStart) {
+    btnStart.disabled = true;
+    btnStart.textContent = "MEMUAT DATA KUIS...";
+  }
+
+  try {
+    if (!isSupabaseConfigured || !supabase) {
+      throw new Error("Supabase belum dikonfigurasi.");
+    }
+
+    const [settingsRes, questionsRes] = await Promise.all([
+      supabase.from("quiz_settings").select("quiz_title, quiz_subtitle, time_per_question").limit(1).maybeSingle(),
+      supabase
+        .from("quiz_questions")
+        .select("session_number, session_title, question_text, option_a, option_b, option_c, option_d, correct_answer, explanation")
+        .order("session_number", { ascending: true })
+        .limit(5)
+    ]);
+
+    if (!settingsRes.error && settingsRes.data) {
+      const s = settingsRes.data;
+      const parsedTime = Number(s.time_per_question);
+      const validTime =
+        Number.isInteger(parsedTime) && parsedTime >= 5 && parsedTime <= 120
+          ? parsedTime
+          : DEFAULT_SETTINGS.timePerQuestion;
+
+      state.settings = {
+        quizTitle: String(s.quiz_title || "").trim() || DEFAULT_SETTINGS.quizTitle,
+        quizSubtitle: String(s.quiz_subtitle || "").trim() || DEFAULT_SETTINGS.quizSubtitle,
+        timePerQuestion: validTime
+      };
+    }
+
+    if (!questionsRes.error && Array.isArray(questionsRes.data) && questionsRes.data.length === 5) {
+      const normalized = questionsRes.data.map(normalizeQuestionRow).filter(Boolean);
+      if (normalized.length === 5) {
+        state.questions = normalized;
+      } else {
+        state.questions = [...FALLBACK_QUESTIONS];
+      }
+    } else {
+      state.questions = [...FALLBACK_QUESTIONS];
+    }
+  } catch (err) {
+    console.warn("Gagal memuat data kuis dari Supabase, menggunakan fallback lokal:", err);
+    state.settings = { ...DEFAULT_SETTINGS };
+    state.questions = [...FALLBACK_QUESTIONS];
+  } finally {
+    applyQuizSettingsToUI();
+    state.isLoadingQuizData = false;
+    if (btnStart) {
+      btnStart.disabled = false;
+      btnStart.textContent = "MULAI BERMAIN";
+    }
+  }
+}
+
 // Inisialisasi awal
 syncThemeButton();
 showScreen("start");
+applyQuizSettingsToUI();
+loadQuizDataFromDatabase();

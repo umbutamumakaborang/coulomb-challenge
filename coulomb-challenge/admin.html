@@ -113,7 +113,7 @@
           <h2 id="dashboard-title" class="section-title">Rekapitulasi Nilai Hukum Coulomb</h2>
           <span id="admin-account-info" class="admin-email-badge"></span>
         </div>
-        <div class="toolbar-actions">
+        <div id="results-toolbar-actions" class="toolbar-actions">
           <button type="button" id="btn-refresh" class="btn btn-outline btn-compact">
             Muat Ulang Data
           </button>
@@ -123,88 +123,222 @@
         </div>
       </div>
 
-      <!-- 5 Kartu Statistik Asli dari game_results -->
-      <div class="stats-grid" aria-label="Ringkasan statistik permainan">
-        <div class="stat-card">
-          <span class="stat-label">Siswa Unik</span>
-          <span id="stat-unique-students" class="stat-value">0</span>
+      <!-- Navigasi Tab Dashboard Admin -->
+      <div class="admin-tabs" role="tablist" aria-label="Menu Dashboard Admin">
+        <button
+          type="button"
+          id="tab-btn-results"
+          class="admin-tab-btn is-active"
+          role="tab"
+          aria-selected="true"
+          aria-controls="tab-panel-results"
+        >
+          Rekap Nilai Siswa
+        </button>
+        <button
+          type="button"
+          id="tab-btn-manage"
+          class="admin-tab-btn"
+          role="tab"
+          aria-selected="false"
+          aria-controls="tab-panel-manage"
+        >
+          Kelola Soal &amp; Pengaturan
+        </button>
+      </div>
+
+      <!-- TAB 1: REKAP NILAI SISWA -->
+      <div id="tab-panel-results" role="tabpanel" aria-labelledby="tab-btn-results">
+        <!-- 5 Kartu Statistik Asli dari game_results -->
+        <div class="stats-grid" aria-label="Ringkasan statistik permainan">
+          <div class="stat-card">
+            <span class="stat-label">Siswa Unik</span>
+            <span id="stat-unique-students" class="stat-value">0</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Total Percobaan</span>
+            <span id="stat-total-attempts" class="stat-value">0</span>
+          </div>
+          <div class="stat-card is-highlight">
+            <span class="stat-label">Rata-Rata Nilai</span>
+            <span id="stat-avg-score" class="stat-value">-</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Nilai Tertinggi</span>
+            <span id="stat-max-score" class="stat-value">-</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Nilai Terendah</span>
+            <span id="stat-min-score" class="stat-value">-</span>
+          </div>
         </div>
-        <div class="stat-card">
-          <span class="stat-label">Total Percobaan</span>
-          <span id="stat-total-attempts" class="stat-value">0</span>
+
+        <!-- Kontrol Pencarian & Pengurutan -->
+        <div class="toolbar-card">
+          <div>
+            <label for="search-student" class="field-label">Cari Nama Siswa</label>
+            <input
+              type="search"
+              id="search-student"
+              class="text-input"
+              placeholder="Ketik nama siswa untuk memfilter..."
+              autocomplete="off"
+            >
+          </div>
+
+          <div>
+            <label for="sort-results" class="field-label">Urutkan Berdasarkan</label>
+            <select id="sort-results" class="select-input">
+              <option value="newest">Terbaru</option>
+              <option value="highest">Nilai Tertinggi ke Terendah</option>
+              <option value="lowest">Nilai Terendah ke Tertinggi</option>
+            </select>
+          </div>
+
+          <div class="toolbar-actions">
+            <button type="button" id="btn-clear-search" class="btn btn-outline btn-compact" hidden>
+              Reset Pencarian
+            </button>
+          </div>
         </div>
-        <div class="stat-card is-highlight">
-          <span class="stat-label">Rata-Rata Nilai</span>
-          <span id="stat-avg-score" class="stat-value">-</span>
+
+        <!-- Kotak Status Tabel (Loading / Empty / Error) -->
+        <div id="table-state-box" class="state-box" hidden>
+          <p id="table-state-title" class="state-title"></p>
+          <p id="table-state-desc" class="state-desc"></p>
         </div>
-        <div class="stat-card">
-          <span class="stat-label">Nilai Tertinggi</span>
-          <span id="stat-max-score" class="stat-value">-</span>
-        </div>
-        <div class="stat-card">
-          <span class="stat-label">Nilai Terendah</span>
-          <span id="stat-min-score" class="stat-value">-</span>
+
+        <!-- Tabel Hasil Permainan -->
+        <div id="table-card" class="table-card" hidden>
+          <div class="polarity-bar" aria-hidden="true"></div>
+          <div class="table-scroll-wrap">
+            <table class="results-table">
+              <thead>
+                <tr>
+                  <th scope="col">No.</th>
+                  <th scope="col">Nama Siswa</th>
+                  <th scope="col">Sesi 1</th>
+                  <th scope="col">Sesi 2</th>
+                  <th scope="col">Sesi 3</th>
+                  <th scope="col">Sesi 4</th>
+                  <th scope="col">Sesi 5</th>
+                  <th scope="col">Total Skor</th>
+                  <th scope="col">Benar/Salah/Kosong</th>
+                  <th scope="col">Tanggal &amp; Waktu Pengerjaan</th>
+                  <th scope="col">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="results-tbody"></tbody>
+            </table>
+          </div>
         </div>
       </div>
 
-      <!-- Kontrol Pencarian & Pengurutan -->
-      <div class="toolbar-card">
-        <div>
-          <label for="search-student" class="field-label">Cari Nama Siswa</label>
-          <input
-            type="search"
-            id="search-student"
-            class="text-input"
-            placeholder="Ketik nama siswa untuk memfilter..."
-            autocomplete="off"
-          >
-        </div>
+      <!-- TAB 2: KELOLA SOAL & PENGATURAN -->
+      <div id="tab-panel-manage" role="tabpanel" aria-labelledby="tab-btn-manage" hidden>
+        <!-- Pengaturan Umum Kuis -->
+        <section class="editor-section-card" aria-labelledby="settings-section-title">
+          <div class="polarity-bar" aria-hidden="true"></div>
+          <div class="editor-card-body">
+            <div class="editor-section-head">
+              <div>
+                <h3 id="settings-section-title" class="editor-section-title">Pengaturan Umum Kuis</h3>
+                <p class="editor-section-desc">
+                  Ubah judul kuis, subjudul, dan durasi timer per soal yang tampil di halaman siswa.
+                </p>
+              </div>
+              <button type="button" id="btn-reload-quiz-config" class="btn btn-outline btn-compact">
+                Muat Ulang Pengaturan &amp; Soal
+              </button>
+            </div>
 
-        <div>
-          <label for="sort-results" class="field-label">Urutkan Berdasarkan</label>
-          <select id="sort-results" class="select-input">
-            <option value="newest">Terbaru</option>
-            <option value="highest">Nilai Tertinggi ke Terendah</option>
-            <option value="lowest">Nilai Terendah ke Tertinggi</option>
-          </select>
-        </div>
+            <div id="settings-status-banner" class="admin-notice" role="status" aria-live="polite" hidden></div>
 
-        <div class="toolbar-actions">
-          <button type="button" id="btn-clear-search" class="btn btn-outline btn-compact" hidden>
-            Reset Pencarian
-          </button>
-        </div>
-      </div>
+            <form id="settings-form" novalidate>
+              <div class="settings-form-grid">
+                <div class="form-field">
+                  <label for="setting-quiz-title" class="field-label">Judul Kuis</label>
+                  <input
+                    type="text"
+                    id="setting-quiz-title"
+                    name="quiz_title"
+                    class="text-input"
+                    placeholder="Contoh: COULOMB CHALLENGE"
+                    maxlength="120"
+                    required
+                  >
+                </div>
 
-      <!-- Kotak Status Tabel (Loading / Empty / Error) -->
-      <div id="table-state-box" class="state-box" hidden>
-        <p id="table-state-title" class="state-title"></p>
-        <p id="table-state-desc" class="state-desc"></p>
-      </div>
+                <div class="form-field">
+                  <label for="setting-time-per-question" class="field-label">
+                    Durasi Waktu per Soal (detik)
+                  </label>
+                  <input
+                    type="number"
+                    id="setting-time-per-question"
+                    name="time_per_question"
+                    class="text-input"
+                    min="5"
+                    max="120"
+                    step="1"
+                    value="15"
+                    required
+                  >
+                  <p class="field-hint">Minimal 5 detik – maksimal 120 detik.</p>
+                </div>
+              </div>
 
-      <!-- Tabel Hasil Permainan -->
-      <div id="table-card" class="table-card" hidden>
-        <div class="polarity-bar" aria-hidden="true"></div>
-        <div class="table-scroll-wrap">
-          <table class="results-table">
-            <thead>
-              <tr>
-                <th scope="col">No.</th>
-                <th scope="col">Nama Siswa</th>
-                <th scope="col">Sesi 1</th>
-                <th scope="col">Sesi 2</th>
-                <th scope="col">Sesi 3</th>
-                <th scope="col">Sesi 4</th>
-                <th scope="col">Sesi 5</th>
-                <th scope="col">Total Skor</th>
-                <th scope="col">Benar/Salah/Kosong</th>
-                <th scope="col">Tanggal &amp; Waktu Pengerjaan</th>
-                <th scope="col">Aksi</th>
-              </tr>
-            </thead>
-            <tbody id="results-tbody"></tbody>
-          </table>
-        </div>
+              <div class="form-field">
+                <label for="setting-quiz-subtitle" class="field-label">Subjudul</label>
+                <input
+                  type="text"
+                  id="setting-quiz-subtitle"
+                  name="quiz_subtitle"
+                  class="text-input"
+                  placeholder="Contoh: Tantangan Seru Hukum Coulomb - Fisika Kelas XII SMA"
+                  maxlength="200"
+                  required
+                >
+              </div>
+
+              <div class="editor-actions-end">
+                <button type="submit" id="btn-save-settings" class="btn btn-primary">
+                  Simpan Pengaturan
+                </button>
+              </div>
+            </form>
+          </div>
+        </section>
+
+        <!-- Editor 5 Soal (Sesi 1 s.d. Sesi 5) -->
+        <section class="editor-section-card" aria-labelledby="questions-section-title">
+          <div class="polarity-bar" aria-hidden="true"></div>
+          <div class="editor-card-body">
+            <div class="editor-section-head">
+              <div>
+                <h3 id="questions-section-title" class="editor-section-title">Editor 5 Soal (Sesi 1 s.d. Sesi 5)</h3>
+                <p class="editor-section-desc">
+                  Edit materi sesi, pertanyaan, pilihan A–D, kunci jawaban, dan pembahasan untuk setiap sesi.
+                </p>
+              </div>
+              <button type="button" id="btn-save-all-questions" class="btn btn-secondary">
+                Simpan Semua Perubahan
+              </button>
+            </div>
+
+            <div id="questions-global-status" class="admin-notice" role="status" aria-live="polite" hidden></div>
+
+            <div id="questions-editor-list" class="questions-editor-list">
+              <!-- 5 kartu editor sesi dirender oleh js/admin.js -->
+            </div>
+
+            <div class="editor-actions-end" style="margin-top: 18px;">
+              <button type="button" id="btn-save-all-questions-bottom" class="btn btn-secondary">
+                Simpan Semua Perubahan
+              </button>
+            </div>
+          </div>
+        </section>
       </div>
     </section>
   </main>
