@@ -47,31 +47,29 @@ export const QUESTIONS = [
   {
     sessionNumber: 4,
     topic: "Gaya Tarik dan Tolak",
-    question:
-      "Bola konduktor P bermuatan positif (+), bola Q bermuatan negatif (-), dan bola R bermuatan positif (+). Interaksi yang terjadi saat ketiganya didekatkan secara berpasangan adalah...",
+    question: "Dua muatan listrik yang berbeda jenis akan mengalami gaya ....",
     options: {
-      A: "Bola P menarik bola Q, sedangkan bola P menolak bola R",
-      B: "Bola P menolak bola Q, sedangkan bola P menarik bola R",
-      C: "Ketiga bola saling tarik-menarik satu sama lain",
-      D: "Bola Q menolak bola R karena jenis muatannya berlawanan"
+      A: "Tolak-menolak",
+      B: "Tarik-menarik",
+      C: "Gravitasi",
+      D: "Gesekan"
     },
-    correctAnswer: "A",
+    correctAnswer: "B",
     explanation:
-      "Muatan listrik tak sejenis saling tarik-menarik sehingga bola P (+) menarik bola Q (-). Sebaliknya, muatan sejenis saling tolak-menolak sehingga bola P (+) menolak bola R (+)."
+      "Muatan listrik yang berbeda jenis (positif dan negatif) akan saling tarik-menarik sesuai hukum interaksi muatan listrik."
   },
   {
     sessionNumber: 5,
     topic: "Tantangan Hukum Coulomb",
-    question:
-      "Pada pengendap elektrostatis di cerobong pabrik, partikel debu dibuat bermuatan negatif lalu dilewatkan di dekat pelat logam pengumpul. Agar debu menempel kuat pada pelat, maka pelat pengumpul harus...",
+    question: "Besaran yang memengaruhi besar gaya Coulomb adalah ....",
     options: {
-      A: "Diberi muatan negatif besar agar menolak debu keluar dari cerobong",
-      B: "Dibuat netral dan dipasang sejauh mungkin dari aliran asap",
-      C: "Diberi muatan positif dan dipasang dekat aliran asap agar gaya tarik Coulomb maksimal",
-      D: "Dilapisi isolator tebal supaya tidak terbentuk medan listrik di sekitar pelat"
+      A: "Massa dan waktu",
+      B: "Suhu dan tekanan",
+      C: "Besar muatan dan jarak",
+      D: "Volume dan massa"
     },
     correctAnswer: "C",
     explanation:
-      "Pelat bermuatan positif akan menarik debu bermuatan negatif karena jenis muatannya berlawanan. Pemasangan pelat yang dekat dengan aliran asap memperkecil jarak r sehingga gaya tarik Coulomb bekerja jauh lebih kuat."
+      "Besar gaya Coulomb berbanding lurus dengan perkalian besar kedua muatan dan berbanding terbalik dengan kuadrat jarak di antara keduanya."
   }
 ];
