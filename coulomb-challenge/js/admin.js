@@ -165,6 +165,20 @@ function calculateDurationSeconds(startedAt, finishedAt) {
   return Math.max(0, Math.round((endMs - startMs) / 1000));
 }
 
+function getRowDurationSeconds(row) {
+  return calculateDurationSeconds(row.started_at, row.finished_at || row.created_at);
+}
+
+function formatDuration(totalSeconds) {
+  const sec = Math.max(0, Math.round(Number(totalSeconds) || 0));
+  if (sec < 60) {
+    return `${sec} dtk`;
+  }
+  const minutes = Math.floor(sec / 60);
+  const remSeconds = sec % 60;
+  return remSeconds > 0 ? `${minutes} mnt ${remSeconds} dtk` : `${minutes} mnt`;
+}
+
 async function verifyAdminProfile(user) {
   if (!user || !supabase) return { ok: false, reason: "Sesi pengguna tidak ditemukan." };
 
@@ -302,6 +316,8 @@ function applyFilterAndSort() {
   filtered.sort((a, b) => {
     const timeA = new Date(a.finished_at || a.created_at || 0).getTime();
     const timeB = new Date(b.finished_at || b.created_at || 0).getTime();
+    const durA = getRowDurationSeconds(a);
+    const durB = getRowDurationSeconds(b);
 
     if (adminState.sortBy === "highest") {
       const diff = (Number(b.total_score) || 0) - (Number(a.total_score) || 0);
@@ -310,6 +326,16 @@ function applyFilterAndSort() {
     if (adminState.sortBy === "lowest") {
       const diff = (Number(a.total_score) || 0) - (Number(b.total_score) || 0);
       return diff !== 0 ? diff : timeB - timeA;
+    }
+    if (adminState.sortBy === "fastest") {
+      const durDiff = durA - durB;
+      return durDiff !== 0 ? durDiff : timeB - timeA;
+    }
+    if (adminState.sortBy === "highest_fastest") {
+      const scoreDiff = (Number(b.total_score) || 0) - (Number(a.total_score) || 0);
+      if (scoreDiff !== 0) return scoreDiff;
+      const durDiff = durA - durB;
+      return durDiff !== 0 ? durDiff : timeB - timeA;
     }
     return timeB - timeA;
   });
@@ -380,6 +406,10 @@ function renderResultsTable() {
     totalPill.textContent = String(row.total_score ?? 0);
     tdTotal.appendChild(totalPill);
 
+    const tdDuration = document.createElement("td");
+    tdDuration.className = "num-cell";
+    tdDuration.textContent = formatDuration(getRowDurationSeconds(row));
+
     const tdSummary = document.createElement("td");
     tdSummary.className = "num-cell";
     tdSummary.textContent = `${row.correct_count ?? 0} / ${row.wrong_count ?? 0} / ${row.unanswered_count ?? 0}`;
@@ -409,7 +439,7 @@ function renderResultsTable() {
     actionWrap.append(btnDetail, btnDelete);
     tdActions.appendChild(actionWrap);
 
-    tr.append(tdNo, tdName, s1, s2, s3, s4, s5, tdTotal, tdSummary, tdDate, tdActions);
+    tr.append(tdNo, tdName, s1, s2, s3, s4, s5, tdTotal, tdDuration, tdSummary, tdDate, tdActions);
     resultsTbody.appendChild(tr);
   });
 }
@@ -467,12 +497,12 @@ async function openDetailModal(row) {
   detailMetaContainer.innerHTML = "";
   detailAnswersContainer.innerHTML = "";
 
-  const durationSec = calculateDurationSeconds(row.started_at, row.finished_at);
+  const durationSec = getRowDurationSeconds(row);
 
   detailMetaContainer.append(
     createMetaItem("Nama Siswa", row.student_name || "-"),
     createMetaItem("Tanggal Pengerjaan", formatDateTime(row.finished_at || row.created_at)),
-    createMetaItem("Durasi Pengerjaan", `${durationSec} detik`),
+    createMetaItem("Durasi Pengerjaan", formatDuration(durationSec)),
     createMetaItem("Total Skor", `${row.total_score ?? 0} / 100`)
   );
 
@@ -634,7 +664,7 @@ function exportDisplayedResultsToCsv() {
   const lines = [headers.map((h) => escapeCsvCell(h, delimiter)).join(delimiter)];
 
   rows.forEach((row, index) => {
-    const durationSec = calculateDurationSeconds(row.started_at, row.finished_at);
+    const durationSec = getRowDurationSeconds(row);
     const cells = [
       index + 1,
       row.student_name || "",
