@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dashboard Guru - COULOMB CHALLENGE</title>
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("coulomb_theme");
+        var dark = saved
+          ? saved === "dark"
+          : window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+        document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+      } catch (e) {
+        document.documentElement.setAttribute("data-theme", "light");
+      }
+    })();
+  </script>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Lewati ke konten utama</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="index.html" class="brand-group" aria-label="Kembali ke permainan Coulomb Challenge">
+        <span class="brand-dipole" aria-hidden="true">
+          <span class="charge-pill is-pos">+</span>
+          <span class="charge-pill is-neg">-</span>
+        </span>
+        <span class="brand-name">COULOMB CHALLENGE</span>
+      </a>
+
+      <nav class="header-nav" aria-label="Navigasi admin">
+        <button
+          type="button"
+          id="theme-toggle"
+          class="btn btn-outline btn-compact"
+          aria-pressed="false"
+        >
+          Mode Gelap
+        </button>
+        <a href="index.html" class="btn btn-outline btn-compact">Halaman Permainan</a>
+        <button type="button" id="btn-logout" class="btn btn-danger btn-compact" hidden>
+          KELUAR
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content" class="main-shell is-wide" tabindex="-1">
+    <div id="live-announcer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+    <h1 class="section-title" style="margin-bottom: 16px;">Dashboard Guru - COULOMB CHALLENGE</h1>
+
+    <!-- STATUS AWAL: PEMERIKSAAN SESI -->
+    <section id="view-checking" class="state-box" aria-live="polite">
+      <h2 class="state-title">Memeriksa Akses</h2>
+      <p class="state-desc">Memeriksa sesi autentikasi dan hak akses admin...</p>
+    </section>
+
+    <!-- LAYAR LOGIN ADMIN (Tampil jika belum login / bukan admin) -->
+    <section id="view-login" class="admin-login-wrap" aria-labelledby="login-title" hidden>
+      <div class="stage-card">
+        <div class="polarity-bar" aria-hidden="true"></div>
+        <div class="stage-body">
+          <h2 id="login-title" class="section-title">Login Admin / Guru</h2>
+          <p class="hero-subtitle">
+            Masuk dengan akun guru yang memiliki peran <code>admin</code> untuk mengelola hasil permainan siswa.
+          </p>
+
+          <p id="login-error" class="field-error" role="alert" hidden></p>
+
+          <form id="login-form" novalidate>
+            <div class="form-field">
+              <label for="admin-email" class="field-label">Email</label>
+              <input
+                type="email"
+                id="admin-email"
+                name="email"
+                class="text-input"
+                placeholder="guru@sekolah.sch.id"
+                autocomplete="email"
+                required
+              >
+            </div>
+
+            <div class="form-field">
+              <label for="admin-password" class="field-label">Password</label>
+              <input
+                type="password"
+                id="admin-password"
+                name="password"
+                class="text-input"
+                placeholder="Masukkan password akun"
+                autocomplete="current-password"
+                required
+              >
+            </div>
+
+            <button type="submit" id="btn-login" class="btn btn-primary btn-full">
+              MASUK
+            </button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- KONTEN DASHBOARD (Tersembunyi sepenuhnya sebelum verifikasi admin berhasil) -->
+    <section id="view-dashboard" aria-labelledby="dashboard-title" hidden>
+      <div class="dashboard-head">
+        <div>
+          <h2 id="dashboard-title" class="section-title">Rekapitulasi Nilai Hukum Coulomb</h2>
+          <span id="admin-account-info" class="admin-email-badge"></span>
+        </div>
+        <div class="toolbar-actions">
+          <button type="button" id="btn-refresh" class="btn btn-outline btn-compact">
+            Muat Ulang Data
+          </button>
+          <button type="button" id="btn-export-csv" class="btn btn-secondary btn-compact">
+            Unduh Rekap CSV
+          </button>
+        </div>
+      </div>
+
+      <!-- 5 Kartu Statistik Asli dari game_results -->
+      <div class="stats-grid" aria-label="Ringkasan statistik permainan">
+        <div class="stat-card">
+          <span class="stat-label">Siswa Unik</span>
+          <span id="stat-unique-students" class="stat-value">0</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Total Percobaan</span>
+          <span id="stat-total-attempts" class="stat-value">0</span>
+        </div>
+        <div class="stat-card is-highlight">
+          <span class="stat-label">Rata-Rata Nilai</span>
+          <span id="stat-avg-score" class="stat-value">-</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Nilai Tertinggi</span>
+          <span id="stat-max-score" class="stat-value">-</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Nilai Terendah</span>
+          <span id="stat-min-score" class="stat-value">-</span>
+        </div>
+      </div>
+
+      <!-- Kontrol Pencarian & Pengurutan -->
+      <div class="toolbar-card">
+        <div>
+          <label for="search-student" class="field-label">Cari Nama Siswa</label>
+          <input
+            type="search"
+            id="search-student"
+            class="text-input"
+            placeholder="Ketik nama siswa untuk memfilter..."
+            autocomplete="off"
+          >
+        </div>
+
+        <div>
+          <label for="sort-results" class="field-label">Urutkan Berdasarkan</label>
+          <select id="sort-results" class="select-input">
+            <option value="newest">Terbaru</option>
+            <option value="highest">Nilai Tertinggi ke Terendah</option>
+            <option value="lowest">Nilai Terendah ke Tertinggi</option>
+          </select>
+        </div>
+
+        <div class="toolbar-actions">
+          <button type="button" id="btn-clear-search" class="btn btn-outline btn-compact" hidden>
+            Reset Pencarian
+          </button>
+        </div>
+      </div>
+
+      <!-- Kotak Status Tabel (Loading / Empty / Error) -->
+      <div id="table-state-box" class="state-box" hidden>
+        <p id="table-state-title" class="state-title"></p>
+        <p id="table-state-desc" class="state-desc"></p>
+      </div>
+
+      <!-- Tabel Hasil Permainan -->
+      <div id="table-card" class="table-card" hidden>
+        <div class="polarity-bar" aria-hidden="true"></div>
+        <div class="table-scroll-wrap">
+          <table class="results-table">
+            <thead>
+              <tr>
+                <th scope="col">No.</th>
+                <th scope="col">Nama Siswa</th>
+                <th scope="col">Sesi 1</th>
+                <th scope="col">Sesi 2</th>
+                <th scope="col">Sesi 3</th>
+                <th scope="col">Sesi 4</th>
+                <th scope="col">Sesi 5</th>
+                <th scope="col">Total Skor</th>
+                <th scope="col">Benar/Salah/Kosong</th>
+                <th scope="col">Tanggal &amp; Waktu Pengerjaan</th>
+                <th scope="col">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="results-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL DETAIL JAWABAN SISWA -->
+  <dialog id="detail-dialog" class="app-dialog" aria-labelledby="detail-dialog-title">
+    <div class="dialog-header">
+      <h2 id="detail-dialog-title" class="dialog-title">Detail Pengerjaan Siswa</h2>
+      <button type="button" id="btn-close-detail-top" class="btn btn-outline btn-compact">
+        Tutup
+      </button>
+    </div>
+    <div class="dialog-body">
+      <div id="detail-meta-container" class="detail-meta-grid"></div>
+      <div id="detail-state-box" class="state-box" hidden>
+        <p id="detail-state-text" class="state-desc"></p>
+      </div>
+      <div id="detail-answers-container" class="detail-answers-list"></div>
+    </div>
+    <div class="dialog-footer">
+      <button type="button" id="btn-close-detail-bottom" class="btn btn-primary btn-compact">
+        Tutup Detail
+      </button>
+    </div>
+  </dialog>
+
+  <!-- MODAL KONFIRMASI HAPUS DATA -->
+  <dialog id="delete-dialog" class="app-dialog" aria-labelledby="delete-dialog-title">
+    <div class="dialog-header">
+      <h2 id="delete-dialog-title" class="dialog-title">Konfirmasi Hapus Hasil</h2>
+    </div>
+    <div class="dialog-body">
+      <p id="delete-dialog-message" style="margin-top: 0;"></p>
+      <p id="delete-dialog-error" class="field-error" role="alert" hidden></p>
+    </div>
+    <div class="dialog-footer">
+      <button type="button" id="btn-cancel-delete" class="btn btn-outline btn-compact">
+        Batal
+      </button>
+      <button type="button" id="btn-confirm-delete" class="btn btn-danger btn-compact">
+        Ya, Hapus Data
+      </button>
+    </div>
+  </dialog>
+
+  <footer class="site-footer">
+    Panel Guru COULOMB CHALLENGE - Fisika Kelas XII SMA
+  </footer>
+
+  <script type="module" src="js/admin.js"></script>
+</body>
+</html>

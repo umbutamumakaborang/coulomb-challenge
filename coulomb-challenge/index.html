@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>COULOMB CHALLENGE - Tantangan Seru Hukum Coulomb</title>
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("coulomb_theme");
+        var dark = saved
+          ? saved === "dark"
+          : window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+        document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+      } catch (e) {
+        document.documentElement.setAttribute("data-theme", "light");
+      }
+    })();
+  </script>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Lewati ke konten utama</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="index.html" class="brand-group" aria-label="Beranda Coulomb Challenge">
+        <span class="brand-dipole" aria-hidden="true">
+          <span class="charge-pill is-pos">+</span>
+          <span class="charge-pill is-neg">-</span>
+        </span>
+        <span class="brand-name">COULOMB CHALLENGE</span>
+      </a>
+
+      <nav class="header-nav" aria-label="Navigasi utama">
+        <button
+          type="button"
+          id="theme-toggle"
+          class="btn btn-outline btn-compact"
+          aria-pressed="false"
+        >
+          Mode Gelap
+        </button>
+        <a href="admin.html" class="btn btn-outline btn-compact">Dashboard Guru</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content" class="main-shell" tabindex="-1">
+    <div id="live-announcer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+
+    <div class="stage-card">
+      <div class="polarity-bar" aria-hidden="true"></div>
+
+      <!-- LAYAR 1: HALAMAN AWAL -->
+      <section id="screen-start" class="stage-body" aria-labelledby="app-main-title">
+        <div class="dipole-stage">
+          <svg
+            class="dipole-svg"
+            viewBox="0 0 380 112"
+            width="380"
+            height="112"
+            role="img"
+            aria-label="Ilustrasi garis medan listrik dari muatan positif merah-oranye menuju muatan negatif biru-sian dengan kilatan listrik di tengah"
+          >
+            <!-- Garis medan elektrostatis -->
+            <path
+              d="M 88 40 Q 190 6 292 40"
+              fill="none"
+              stroke="currentColor"
+              stroke-opacity="0.32"
+              stroke-width="2"
+              stroke-dasharray="5 5"
+            />
+            <path
+              d="M 88 72 Q 190 106 292 72"
+              fill="none"
+              stroke="currentColor"
+              stroke-opacity="0.32"
+              stroke-width="2"
+              stroke-dasharray="5 5"
+            />
+            <line
+              x1="92"
+              y1="56"
+              x2="164"
+              y2="56"
+              stroke="#c23b0a"
+              stroke-width="2.5"
+              stroke-dasharray="4 4"
+            />
+            <line
+              x1="216"
+              y1="56"
+              x2="288"
+              y2="56"
+              stroke="#0369a1"
+              stroke-width="2.5"
+              stroke-dasharray="4 4"
+            />
+
+            <!-- Panah arah gaya tarik -->
+            <polygon points="158,50 170,56 158,62" fill="#c23b0a" />
+            <polygon points="222,50 210,56 222,62" fill="#0369a1" />
+
+            <!-- Kilat listrik statis di pusat medan -->
+            <polygon
+              points="194,26 178,56 191,56 184,86 204,52 191,52"
+              fill="#f59e0b"
+              stroke="#92400e"
+              stroke-width="1.2"
+            />
+
+            <!-- Muatan Positif (+q) -->
+            <circle cx="58" cy="56" r="28" fill="#c23b0a" />
+            <line x1="48" y1="56" x2="68" y2="56" stroke="#ffffff" stroke-width="4" stroke-linecap="round" />
+            <line x1="58" y1="46" x2="58" y2="66" stroke="#ffffff" stroke-width="4" stroke-linecap="round" />
+            <text x="58" y="102" text-anchor="middle" font-size="12" font-weight="700" fill="currentColor">+q1</text>
+
+            <!-- Muatan Negatif (-q) -->
+            <circle cx="322" cy="56" r="28" fill="#0369a1" />
+            <line x1="312" y1="56" x2="332" y2="56" stroke="#ffffff" stroke-width="4" stroke-linecap="round" />
+            <text x="322" y="102" text-anchor="middle" font-size="12" font-weight="700" fill="currentColor">-q2</text>
+          </svg>
+          <span class="dipole-formula">F = k · |q1 · q2| / r²</span>
+        </div>
+
+        <h1 id="app-main-title" class="hero-title">COULOMB CHALLENGE</h1>
+        <p class="hero-subtitle">Tantangan Seru Hukum Coulomb - Fisika Kelas XII SMA</p>
+
+        <ul class="rules-strip" aria-label="Petunjuk permainan">
+          <li class="rule-item">
+            <span class="rule-badge is-pos">5 Sesi</span>
+            <span class="rule-text">
+              5 Materi Bertahap
+              <span class="rule-sub">Konsep dasar hingga penerapan listrik statis</span>
+            </span>
+          </li>
+          <li class="rule-item">
+            <span class="rule-badge is-neg">15 dtk</span>
+            <span class="rule-text">
+              15 Detik per Soal
+              <span class="rule-sub">Jawab tepat sebelum hitung mundur habis</span>
+            </span>
+          </li>
+          <li class="rule-item">
+            <span class="rule-badge is-spark">+20</span>
+            <span class="rule-text">
+              20 Poin tiap Benar
+              <span class="rule-sub">Raih skor tertinggi hingga 100 poin</span>
+            </span>
+          </li>
+        </ul>
+
+        <form id="start-form" novalidate>
+          <div class="form-field">
+            <label for="student-name" class="field-label">Nama Siswa</label>
+            <input
+              type="text"
+              id="student-name"
+              name="student_name"
+              class="text-input"
+              placeholder="Masukkan nama lengkapmu"
+              minlength="2"
+              maxlength="60"
+              autocomplete="name"
+              aria-describedby="student-name-hint student-name-error"
+              required
+            >
+            <p id="student-name-hint" class="field-hint">
+              Wajib diisi (2 s.d. 60 karakter, tidak boleh hanya berisi spasi).
+            </p>
+            <p id="student-name-error" class="field-error" role="alert" hidden></p>
+          </div>
+
+          <button type="submit" id="btn-start" class="btn btn-primary btn-full">
+            MULAI BERMAIN
+          </button>
+        </form>
+      </section>
+
+      <!-- LAYAR 2: SESI PERMAINAN (SESI 1 - 5) -->
+      <section id="screen-quiz" class="stage-body" aria-labelledby="quiz-question-text" hidden>
+        <div class="quiz-topbar">
+          <span id="session-indicator" class="session-pill">Sesi 1/5</span>
+          <span id="live-score" class="score-pill">Skor: 0</span>
+        </div>
+
+        <div id="session-track" class="session-track" aria-hidden="true">
+          <span class="track-node"></span>
+          <span class="track-node"></span>
+          <span class="track-node"></span>
+          <span class="track-node"></span>
+          <span class="track-node"></span>
+        </div>
+
+        <div id="timer-panel" class="timer-panel">
+          <div class="timer-row">
+            <span id="timer-label" class="timer-label">Sisa Waktu</span>
+            <span id="timer-value" class="timer-value">15 detik</span>
+          </div>
+          <div class="timer-bar-track" aria-hidden="true">
+            <div id="timer-bar-fill" class="timer-bar-fill"></div>
+          </div>
+        </div>
+
+        <p id="quiz-topic" class="topic-heading">Materi Sesi</p>
+        <h2 id="quiz-question-text" class="question-box">Pertanyaan akan tampil di sini</h2>
+
+        <div id="options-container" class="options-grid" role="group" aria-label="Pilihan jawaban">
+          <!-- Tombol A, B, C, D dirender oleh js/game.js -->
+        </div>
+
+        <div id="feedback-panel" class="feedback-panel" hidden>
+          <p id="feedback-status" class="feedback-status"></p>
+          <p id="feedback-explanation" class="feedback-explanation"></p>
+        </div>
+
+        <button type="button" id="btn-next" class="btn btn-secondary btn-full" hidden>
+          LANJUTKAN
+        </button>
+      </section>
+
+      <!-- LAYAR 3: HASIL AKHIR -->
+      <section id="screen-result" class="stage-body" aria-labelledby="result-heading" hidden>
+        <h2 id="result-heading" class="section-title">Hasil Akhir Permainan</h2>
+
+        <div id="save-banner" class="save-banner is-saving" role="status" aria-live="polite">
+          <span id="save-status-text">Menyimpan hasil ke database...</span>
+          <button type="button" id="btn-retry-save" class="btn btn-outline btn-compact" hidden>
+            Coba Simpan Ulang
+          </button>
+        </div>
+
+        <div class="result-header-box">
+          <p id="result-student-name" class="student-tag">Siswa: -</p>
+          <p id="result-total-score" class="final-score-number">0</p>
+          <span id="result-predicate" class="predicate-badge">Terus Berlatih!</span>
+          <p id="result-motivation" class="motivation-copy"></p>
+        </div>
+
+        <div class="counts-grid" aria-label="Ringkasan ketepatan jawaban">
+          <div class="count-box">
+            <span id="result-correct-count" class="count-num is-ok">0</span>
+            <span class="count-label">Benar</span>
+          </div>
+          <div class="count-box">
+            <span id="result-wrong-count" class="count-num is-err">0</span>
+            <span class="count-label">Salah</span>
+          </div>
+          <div class="count-box">
+            <span id="result-unanswered-count" class="count-num">0</span>
+            <span class="count-label">Tidak Dijawab</span>
+          </div>
+        </div>
+
+        <h3 class="field-label">Rincian Skor Sesi 1 s.d. Sesi 5</h3>
+        <ul id="result-sessions-list" class="session-scores-list"></ul>
+
+        <button type="button" id="btn-play-again" class="btn btn-primary btn-full">
+          MAIN LAGI
+        </button>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    Pembelajaran Fisika Kelas XII SMA - Materi Listrik Statis &amp; Hukum Coulomb
+  </footer>
+
+  <script type="module" src="js/game.js"></script>
+</body>
+</html>
